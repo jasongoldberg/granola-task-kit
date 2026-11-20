@@ -1,0 +1,13 @@
+{
+  "client": "Acme",
+  "about": "Acme, a skincare brand",
+  "timezone": "Europe/London",
+  "recorder": "Sam",
+  "people": [
+    { "key": "Sam", "fullName": "Sam Rivera", "role": "leads marketing", "aliases": ["SR"], "trelloMemberId": "5f0c1a2b3c4d5e6f7a8b9c0d" },
+    { "key": "Alex", "fullName": "Alex Chen", "role": "runs the company", "trelloMemberId": "5f0c1a2b3c4d5e6f7a8b9c0e" },
+    { "key": "Priya", "fullName": "Priya Shah" }
+  ],
+  "calls": { "titleWords": ["Acme", "Alexy"], "attendeeDomains": ["acme.com"], "folderIds": ["folder-acme"], "ignoreTitleWords": ["personal"] },
+  "destination": { "type": "trello", "boardId": "5f0c1a2b3c4d5e6f7a8b9c01" }
+}

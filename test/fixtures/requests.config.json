@@ -1,0 +1,33 @@
+{
+  "client": "Riverside Clinic",
+  "about": "Riverside Clinic, a small medical practice where the doctor hands out work to staff during patient sessions",
+  "timezone": "America/New_York",
+  "recorder": "Lee",
+  "people": [
+    { "key": "Lee", "fullName": "Dr. Lee", "role": "the doctor; records sessions and asks staff for things" },
+    { "key": "Sam", "fullName": "Sam", "role": "front desk and lab orders" },
+    { "key": "Jo", "fullName": "Jo", "role": "billing and scheduling" }
+  ],
+  "calls": { "everyCall": true },
+  "instructions": "The doctor asks staff for things out loud during a session, such as \"Sam, please order a lipid panel for this patient\". Each request is one task for the person named. Say which patient the task is for, using the name as the doctor said it, so staff can act without opening the notes. Leave out clinical reasoning and anything not needed to do the task.",
+  "defaultDueWorkingDays": 1,
+  "privateLogs": true,
+  "neverCard": ["staff pay or performance", "anything personal about the staff"],
+  "destination": {
+    "type": "sheets",
+    "spreadsheetId": "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEF",
+    "sheetName": "Requests",
+    "columns": {
+      "From": "from",
+      "For": "person",
+      "Task": "task",
+      "Due": "due",
+      "Done?": { "value": false },
+      "Notes": ["details", "link", "updates"],
+      "Added": "added"
+    },
+    "doneColumn": "Done?",
+    "dates": "date",
+    "includeIdeas": false
+  }
+}

@@ -1,0 +1,11 @@
+# scripts/configure-worker.mjs fills in the name and repository.
+name = "CLIENT-granola-receiver"
+main = "index.mjs"
+compatibility_date = "2026-10-01"
+
+[vars]
+GITHUB_REPO = "OWNER/REPO"
+
+# Set with `npx wrangler@4 secret put`, never stored here:
+#   GRANOLA_WEBHOOK_SECRET
+#   GITHUB_TOKEN

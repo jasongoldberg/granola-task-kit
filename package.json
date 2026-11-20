@@ -1,0 +1,17 @@
+{
+  "name": "granola-task-kit",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/main.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "test": "KIT_CONFIG=test/fixtures/trello.config.json node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.6.0",
+    "zod": "^4.6.7"
+  }
+}

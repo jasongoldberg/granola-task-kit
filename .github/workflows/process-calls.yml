@@ -1,0 +1,94 @@
+name: Process calls
+
+on:
+  # Started by the Cloudflare receiver when Granola finishes a note, or by hand.
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: What started this run
+        default: manual
+      meeting_id:
+        description: Process only this Granola meeting ID
+        required: false
+      dry_run:
+        description: Preview the tasks without writing anything
+        type: boolean
+        default: false
+  # Catches anything the webhook missed, such as a call filed late. GitHub
+  # often runs this every few hours rather than hourly, which is fine.
+  schedule:
+    - cron: "7 * * * *"
+
+# Runs one at a time. Each run handles everything new, so a queued run replacing
+# another loses nothing.
+concurrency:
+  group: process-calls
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  process:
+    # Scheduled runs wait until the copy is live, so a fresh copy (or the kit
+    # itself) doesn't fail every hour. Runs started by hand or by the receiver
+    # always go ahead.
+    if: github.event_name != 'schedule' || vars.GO_LIVE_DATE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Check out the branch's latest commit, not the one the run was started
+      # from, so a run that queued behind another sees the calls it recorded.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install and sign in to Composio
+        env:
+          COMPOSIO_USER_DATA: ${{ secrets.COMPOSIO_USER_DATA }}
+          # Matches the version used at setup, so the saved sign-in reads correctly.
+          COMPOSIO_VERSION: ${{ vars.COMPOSIO_VERSION || '0.4.2' }}
+        run: |
+          # The download sometimes times out on GitHub's side, so try a few times.
+          set -o pipefail
+          for attempt in 1 2 3 4; do
+            if curl -fsSL --retry 3 https://composio.dev/install | bash -s -- --no-plugins "$COMPOSIO_VERSION"; then break; fi
+            if [ "$attempt" = 4 ]; then echo "Composio download failed 4 times"; exit 1; fi
+            echo "Composio download failed, trying again in 30 seconds"
+            sleep 30
+          done
+          test -x "$HOME/.composio/composio"
+          mkdir -p "$HOME/.composio"
+          printf '%s' "$COMPOSIO_USER_DATA" > "$HOME/.composio/user_data.json"
+          chmod 600 "$HOME/.composio/user_data.json"
+          echo "$HOME/.composio" >> "$GITHUB_PATH"
+
+      - name: Process calls
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GO_LIVE_DATE: ${{ vars.GO_LIVE_DATE }}
+          INPUT_MEETING_ID: ${{ inputs.meeting_id }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [ -n "$INPUT_MEETING_ID" ]; then args+=(--meeting "$INPUT_MEETING_ID"); fi
+          if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          node src/main.mjs "${args[@]}"
+
+      - name: Save what was processed
+        if: always()
+        run: |
+          git add state/processed.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "granola-task-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "Record processed calls"
+          git pull --rebase
+          git push

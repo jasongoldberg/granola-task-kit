@@ -1,0 +1,16 @@
+{
+  "client": "Acme",
+  "about": "Acme, a skincare brand",
+  "timezone": "America/New_York",
+  "recorder": "Sam",
+  "people": [
+    { "key": "Sam", "fullName": "Sam Rivera" },
+    { "key": "Alex", "fullName": "Alex Chen" }
+  ],
+  "calls": { "titleWords": ["Acme"] },
+  "destination": {
+    "type": "sheets",
+    "spreadsheetId": "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEF",
+    "categories": ["Marketing", "Operations", "Product"]
+  }
+}
