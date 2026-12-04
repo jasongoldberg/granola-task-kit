@@ -31,6 +31,16 @@ export function parseMeetingList(text) {
   });
 }
 
+// Reads the <pagination> tag at the top of a meeting listing. No cursor means
+// this was the last page.
+export function parsePagination(text) {
+  const tag = text.match(/<pagination\b[^>]*>/)?.[0] ?? "";
+  return {
+    cursor: attr(tag, "next_cursor") || null,
+    status: attr(tag, "completion_status"),
+  };
+}
+
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Whole words only, so "Acme" doesn't match "Acmeology".

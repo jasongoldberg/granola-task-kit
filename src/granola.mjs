@@ -1,15 +1,36 @@
 import { execute } from "./composio.mjs";
-import { parseMeetingList } from "./filter.mjs";
+import { parseMeetingList, parsePagination } from "./filter.mjs";
 
 const isoDate = (date) => date.toISOString().slice(0, 10);
+const MAX_PAGES = 20;
 
+// Granola replaced custom_start/custom_end with from_date/to_date in November
+// 2026 and now returns results in pages, so this follows next_cursor until the
+// whole range is read.
 export function listMeetings(from, to) {
-  const data = execute("GRANOLA_MCP_LIST_MEETINGS", {
-    time_range: "custom",
-    custom_start: isoDate(from),
-    custom_end: isoDate(to),
-  });
-  return parseMeetingList(typeof data === "string" ? data : data.data);
+  const filters = { from_date: isoDate(from), to_date: isoDate(to), limit: 100 };
+  const meetings = [];
+  const seen = new Set();
+  let cursor;
+
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const data = execute("GRANOLA_MCP_LIST_MEETINGS", cursor ? { ...filters, cursor } : filters);
+    const text = typeof data === "string" ? data : (data.data ?? JSON.stringify(data));
+    for (const meeting of parseMeetingList(text)) {
+      if (!seen.has(meeting.id)) {
+        seen.add(meeting.id);
+        meetings.push(meeting);
+      }
+    }
+
+    const next = parsePagination(text);
+    if (next.status === "incomplete") {
+      throw new Error("Granola could not list the whole date range; lower lookbackDays in client.config.json");
+    }
+    if (!next.cursor) return meetings;
+    cursor = next.cursor;
+  }
+  throw new Error(`Granola meeting list ran past ${MAX_PAGES} pages`);
 }
 
 // Returns the note text, or null if Granola hasn't written the summary yet.

@@ -110,3 +110,25 @@ test("builds the call link from the ID when Granola leaves it out", () => {
   const m = one('<meeting id="1ab8" title="Acme weekly" meeting_at="2026-11-19T17:00:00+00:00" organizer="x@y.com"></meeting>');
   assert.equal(m.url, "https://notes.granola.ai/d/1ab8");
 });
+
+test("reads the next page cursor, and none on the last page", async () => {
+  const { parsePagination } = await import("../src/filter.mjs");
+  const more = `<pagination has_more="true" total_count="27" completion_status="more_available" next_cursor="fa8d-41" />\n<meetings_data>`;
+  assert.deepEqual(parsePagination(more), { cursor: "fa8d-41", status: "more_available" });
+  assert.equal(parsePagination(`<pagination has_more="false" completion_status="complete" />`).cursor, null);
+  assert.equal(parsePagination("<meetings_data></meetings_data>").cursor, null);
+});
+
+test("a call handled under an old ID isn't read again after Granola changes IDs", async () => {
+  const { handled } = await import("../src/ledger.mjs");
+  const state = { processed: { "a1b2c3d4-old-style-id": { at: "x", meetingAt: "2026-11-09T17:00:00+00:00" } } };
+  assert.ok(handled(state, { id: "not_newstyleid", meetingAt: "2026-11-09T17:00:00.000Z" }));
+  assert.ok(!handled(state, { id: "not_other", meetingAt: "2026-12-07T17:00:00+00:00" }));
+  assert.ok(handled({ processed: { a: { at: "x" } } }, { id: "a", meetingAt: "2026-12-07T17:00:00Z" }));
+});
+
+test("short not_ IDs parse, and their link is built", () => {
+  const m = one('<meeting id="not_x1y2z3exampleid" title="Acme weekly" meeting_at="2026-11-09T17:00:00+00:00"></meeting>');
+  assert.equal(m.id, "not_x1y2z3exampleid");
+  assert.equal(m.url, "https://notes.granola.ai/d/not_x1y2z3exampleid");
+});

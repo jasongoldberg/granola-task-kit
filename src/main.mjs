@@ -6,6 +6,7 @@ import { openDestination } from "./destinations/index.mjs";
 import { extractTasks } from "./extract.mjs";
 import { callSignal } from "./filter.mjs";
 import { getNote, getTranscript, listMeetings } from "./granola.mjs";
+import { handled } from "./ledger.mjs";
 import { buildPlan } from "./plan.mjs";
 
 const STATE_FILE = new URL("../state/processed.json", import.meta.url);
@@ -58,7 +59,7 @@ function previewPlan(meeting, plan, target) {
 
 function record(state, meeting, entry) {
   if (dryRun) return;
-  state.processed[meeting.id] = { at: new Date().toISOString(), ...entry };
+  state.processed[meeting.id] = { at: new Date().toISOString(), meetingAt: meeting.meetingAt, ...entry };
   writeFileSync(STATE_FILE, `${JSON.stringify(state, null, 2)}\n`);
 }
 
@@ -113,7 +114,7 @@ async function main() {
   const queue = onlyMeeting
     ? meetings.filter((m) => m.id === onlyMeeting)
     : meetings
-        .filter((m) => callSignal(m, config.calls) && !state.processed[m.id])
+        .filter((m) => callSignal(m, config.calls) && !handled(state, m))
         .filter((m) => localDate(m.meetingAt) >= goLive)
         .sort((a, b) => a.meetingAt.localeCompare(b.meetingAt));
 
